@@ -103,8 +103,9 @@ export default function Hero() {
       style={{ transformStyle: "preserve-3d", perspective: "1000px" }}
     >
       {/* Selo pra quem chegou pelos Reels da escala: confirma na primeira
-          olhada que é aqui mesmo e leva direto pro vídeo do sistema. Sem
-          pulso nem brilho em loop (o Paulo recusa movimento ambiente). */}
+          olhada que é aqui mesmo e leva direto pro "como funciona" (o vídeo
+          do sistema saiu de lá em 14/12/2026). Sem pulso nem brilho em loop
+          (o Paulo recusa movimento ambiente). */}
       <a
         href="#como-funciona"
         className="group type-label mb-8 inline-flex max-w-full items-center gap-3 border border-border px-4 py-3 text-fg-muted transition-colors hover:border-accent hover:text-fg md:mb-12"
@@ -150,7 +151,7 @@ export default function Hero() {
 
       {/* Dois caminhos, um pra cada tipo de visita que chega do Instagram:
           quem já quer fechar (WhatsApp direto com o Paulo) e quem ainda quer
-          entender (desce pro vídeo do sistema). Até 24/11/2026 o hero tinha
+          entender (desce pro "como funciona"). Até 24/11/2026 o hero tinha
           um botão só, que abria a Lia; ela continua na seção dela e no
           fechamento da página. */}
       <div className="mt-10 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center md:mt-14">
@@ -174,8 +175,10 @@ export default function Hero() {
       </div>
 
       <p className="type-label mt-6 text-fg-muted">
-        Quem responde é o Paulo, fundador
+        Quem responde é o Paulo
       </p>
+      {/* Era "Quem responde é o Paulo, fundador" até 14/12/2026: o Paulo
+          pediu pra não repetir "fundador" pelo site. */}
     </section>
   );
 }

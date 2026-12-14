@@ -7,7 +7,7 @@ import { after } from 'next/server';
 
 import { getAIReply } from '@/lib/chat/provider';
 import { notifyHandoff } from '@/lib/chat/notify';
-import { negouServico, fraseDePassagem } from '@/lib/chat/negacao';
+import { negouServico, fraseDePassagem, jaCitouOPaulo } from '@/lib/chat/negacao';
 import { ipDaRequisicao, verificarLimite } from '@/lib/chat/rateLimit';
 
 export const runtime = 'nodejs';
@@ -72,6 +72,10 @@ export async function POST(request) {
   // ("agrega valor"), pra não tratar dúvida de produto como venda.
   const ultimaDoUsuario = [...history].reverse().find((m) => m.role === 'user')?.content || '';
   const perguntouPreco = PERGUNTA_DE_PRECO.test(ultimaDoUsuario);
+  // Se a Lia já falou o nome do Paulo nesta conversa, as frases prontas
+  // abaixo saem sem ele (pedido do Paulo em 14/12/2026: o nome pode
+  // aparecer, mas não em toda mensagem).
+  const semNome = jaCitouOPaulo(history);
 
   try {
     const resposta = await getAIReply(history, { forcarPassagem: perguntouPreco });
@@ -91,7 +95,7 @@ export async function POST(request) {
 
     if (negouSemSaber) {
       console.warn('[chat] Lia ia dizer que a Viza não faz algo; trocado por passagem pro Paulo');
-      text = fraseDePassagem({ jaTemContato: Boolean(jaPassou?.temContato) });
+      text = fraseDePassagem({ jaTemContato: Boolean(jaPassou?.temContato), semNome });
       handoff = handoff || {
         tipo_de_saida: 'pediu_humano',
         servico_indicado: 'nao_definido',
@@ -162,17 +166,27 @@ export async function POST(request) {
     // versões e mensalidade, e o Paulo quer preço só passado pra ele.
     if (passouProPaulo && (!text || perguntouPreco)) {
       if (temContato && !jaPassou?.temContato) {
-        text = 'Anotado! O Paulo vai te chamar nesse contato.';
+        text = semNome
+          ? 'Anotado! A gente te chama nesse contato.'
+          : 'Anotado! O Paulo vai te chamar nesse contato.';
       } else if (jaPassou?.temContato) {
-        text = 'Isso quem passa é o Paulo, e ele vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.';
+        text = semNome
+          ? 'Isso vem na proposta, e a gente te chama no contato que você deixou. Se quiser adiantar, é só chamar no WhatsApp aqui embaixo.'
+          : 'Isso quem passa é o Paulo, e ele vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.';
       } else {
         // Três jeitos de dizer a mesma coisa, sorteados: a Lia não pode soar
         // como resposta pronta (pedido do Paulo).
-        const frases = [
-          'Valores e condições quem passa é o Paulo, porque a proposta é montada em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que ele te chama, ou se preferir, chama ele direto no WhatsApp aqui embaixo.',
-          'Essa parte é com o Paulo: ele monta a proposta de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, ele te chama. Ou, se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.',
-          'Quem fala de valores é o Paulo, porque cada proposta sai sob medida. Me deixa seu nome e um contato (WhatsApp ou e-mail) que ele te procura, ou chama ele agora mesmo pelo botão do WhatsApp aqui embaixo.',
-        ];
+        const frases = semNome
+          ? [
+              'Valores e condições vêm numa proposta montada em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que a gente te chama, ou, se preferir, chama direto no WhatsApp aqui embaixo.',
+              'Essa parte sai numa proposta sob medida, de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, a gente te chama. Ou, se quiser adiantar, é só chamar no WhatsApp aqui embaixo.',
+              'Valores a gente passa na proposta, porque cada uma sai sob medida. Me deixa seu nome e um contato (WhatsApp ou e-mail) que a gente te procura, ou chama agora mesmo pelo botão do WhatsApp aqui embaixo.',
+            ]
+          : [
+              'Valores e condições quem passa é o Paulo, porque a proposta é montada em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que ele te chama, ou se preferir, chama ele direto no WhatsApp aqui embaixo.',
+              'Essa parte é com o Paulo: ele monta a proposta de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, ele te chama. Ou, se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.',
+              'Quem fala de valores é o Paulo, porque cada proposta sai sob medida. Me deixa seu nome e um contato (WhatsApp ou e-mail) que ele te procura, ou chama ele agora mesmo pelo botão do WhatsApp aqui embaixo.',
+            ];
         text = frases[Math.floor(Math.random() * frases.length)];
       }
     }

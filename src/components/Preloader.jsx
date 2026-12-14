@@ -161,9 +161,15 @@ export default function Preloader() {
 /**
  * O logo e o clique. A tela começa a abrir em 2,4s de timeline (3,0s
  * absolutos, que é quando o texto do hero entra, ver
- * PRELOADER_HERO_DELAY_S) e termina em 3,3s. Esses tempos vieram da
- * cortina antiga e não devem crescer: o Paulo pediu "sem aumentar o tempo
- * de espera".
+ * PRELOADER_HERO_DELAY_S). Esse instante veio da cortina antiga e não deve
+ * mudar: o Paulo pediu "sem aumentar o tempo de espera".
+ *
+ * A abertura em si (anéis se soltando e o círculo crescendo) ficou mais
+ * lenta em 14/12/2026, a pedido dele: o zoom do logo abrindo o site estava
+ * rápido demais ("só levemente" mais devagar). Os anéis foram de 0,7s pra
+ * 1,0s e o círculo de 0,9s pra 1,3s, então a tela termina de abrir em 3,7s
+ * de timeline (antes 3,3s). A espera até o site começar a aparecer é a
+ * mesma; só a revelação demora um pouco mais.
  */
 function montarClique(tl, { preloader, logo, onda }) {
   if (!logo) return;
@@ -194,7 +200,7 @@ function montarClique(tl, { preloader, logo, onda }) {
   // 3. Os anéis se soltam pra fora, como a onda de um toque.
   tl.to(
     aneis,
-    { scale: 2.6, opacity: 0, duration: 0.7, stagger: 0.06, ease: "power2.out" },
+    { scale: 2.6, opacity: 0, duration: 1.0, stagger: 0.06, ease: "power2.out" },
     2.4
   );
 
@@ -208,7 +214,7 @@ function montarClique(tl, { preloader, logo, onda }) {
     estado,
     {
       p: 1,
-      duration: 0.9,
+      duration: 1.3,
       onStart: () => {
         const caixa = miolo.getBoundingClientRect();
         const cx = caixa.left + caixa.width / 2;

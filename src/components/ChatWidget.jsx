@@ -402,15 +402,20 @@ function TypingBubble() {
  * fecha o chat: a pessoa pode continuar tirando dúvida embaixo dele.
  *
  * O texto depende de ela já ter deixado contato. Sem contato, prometer
- * "o Paulo vai te chamar" seria mentira: ele não teria como.
+ * "vamos te chamar" seria mentira: não teria como.
+ *
+ * Sem o nome do Paulo desde 14/12/2026: a frase da Lia logo acima já fala
+ * dele, e o aviso repetindo "o Paulo" e o botão "Chamar o Paulo" faziam o
+ * nome aparecer três vezes na mesma tela (pedido dele: pode falar o nome,
+ * mas não toda hora).
  */
 function AvisoPaulo({ temContato }) {
   return (
     <div className="bg-bg-elevated border border-border rounded-2xl px-4 py-3.5 flex flex-col gap-2.5">
       <p className="text-sm font-body text-fg leading-relaxed">
         {temContato
-          ? "O Paulo vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar no WhatsApp."
-          : "Pra falar direto com o Paulo, chama ele no WhatsApp. Ou deixa um contato aqui que ele te chama."}
+          ? "Contato anotado, a gente te chama por lá. Se quiser adiantar, é só chamar no WhatsApp."
+          : "Quer falar agora? Chama no WhatsApp. Ou deixa um contato aqui que a gente te chama."}
       </p>
       <a
         href={WHATSAPP_URL}
@@ -418,7 +423,7 @@ function AvisoPaulo({ temContato }) {
         rel="noopener noreferrer"
         className="inline-flex items-center justify-center bg-accent text-bg font-medium rounded-full px-4 py-2 text-sm hover:opacity-90 transition-opacity"
       >
-        Chamar o Paulo no WhatsApp
+        Chamar no WhatsApp
       </a>
     </div>
   );
@@ -433,7 +438,7 @@ function AvisoPaulo({ temContato }) {
 const FINAIS = {
   limite: {
     texto:
-      "Essa conversa chegou no limite de mensagens. Pra continuar, chama o Paulo no WhatsApp.",
+      "Essa conversa chegou no limite de mensagens. Pra continuar, chama no WhatsApp.",
     botao: "Chamar no WhatsApp",
   },
   abuso: {

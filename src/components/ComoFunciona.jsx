@@ -1,6 +1,5 @@
 import BotaoChat from "./BotaoChat";
 import BotaoWhatsApp from "./BotaoWhatsApp";
-import VideoEscala from "./VideoEscala";
 
 /**
  * "Como funciona" do sistema de escala, logo abaixo do hero (24/11/2026).
@@ -8,7 +7,13 @@ import VideoEscala from "./VideoEscala";
  * Entrou no lugar do Manifesto ("Processo manual / Vira sistema / Que roda
  * sozinho"), seguindo a regra do Paulo de trocar bloco em vez de empilhar.
  * O motivo: os Reels da escala mandam muita gente pro site perguntando
- * "como funciona?", e a resposta mais rápida é o sistema real rodando.
+ * "como funciona?".
+ *
+ * Em 14/12/2026 o Paulo pediu pra tirar um pouco do foco da escala: o
+ * player com os dois stories do sistema (VideoEscala.jsx) saiu da página.
+ * A escala continua sendo a venda principal, só sem o vídeo. O componente
+ * e os vídeos em public/video/ ficaram guardados; pra voltar, é importar o
+ * VideoEscala aqui de novo.
  *
  * Os passos descrevem só o que o sistema já faz (ver a memória
  * sistema-escala-produto). Nunca prometer que ele garante a lei: quem valida
@@ -38,7 +43,7 @@ export default function ComoFunciona() {
       id="como-funciona"
       className="border-t border-border px-6 py-24 md:px-10 md:py-40"
     >
-      <div className="mx-auto grid max-w-[110rem] gap-12 md:grid-rows-[auto_1fr] md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:gap-x-16 md:gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-28">
+      <div className="mx-auto grid max-w-[110rem] gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-x-16 lg:gap-x-28">
         <div>
           <p
             className="type-label text-accent"
@@ -65,10 +70,11 @@ export default function ComoFunciona() {
             seu negócio uma vez e o sistema faz o resto, do jeito que a sua
             equipe trabalha.
           </p>
-        </div>
 
-        <div className="md:col-start-2 md:row-span-2 md:row-start-1">
-          <VideoEscala />
+          <p className="type-body mt-6 max-w-xl text-fg-muted">
+            Cada negócio tem as suas regras: turnos, almoço, folguista, mais de
+            uma unidade. O sistema é montado com as suas.
+          </p>
         </div>
 
         <div>
@@ -91,15 +97,14 @@ export default function ComoFunciona() {
             ))}
           </ol>
 
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row md:mt-12">
-            <BotaoWhatsApp assunto="escala">Quero na minha empresa</BotaoWhatsApp>
-            <BotaoChat variante="contorno">Tirar dúvida com a Lia</BotaoChat>
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap md:mt-12">
+            <BotaoWhatsApp assunto="escala" className="sm:whitespace-nowrap">
+              Quero na minha empresa
+            </BotaoWhatsApp>
+            <BotaoChat variante="contorno" className="sm:whitespace-nowrap">
+              Tirar dúvida com a Lia
+            </BotaoChat>
           </div>
-
-          <p className="type-body mt-8 max-w-xl text-fg-muted">
-            Cada negócio tem as suas regras: turnos, almoço, folguista, mais de
-            uma unidade. O sistema é montado com as suas.
-          </p>
         </div>
       </div>
     </section>

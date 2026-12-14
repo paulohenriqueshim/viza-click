@@ -96,9 +96,29 @@ const FRASES_SEM_CONTATO = [
   'Isso o Paulo vê com você, porque cada projeto da Viza Click é feito do jeito do negócio. Me deixa seu nome e um contato (WhatsApp ou e-mail) que ele te procura, ou chama ele agora pelo botão do WhatsApp aqui embaixo.',
 ];
 
-export function fraseDePassagem({ jaTemContato }) {
+// As mesmas, sem o nome, pra quando a Lia já falou do Paulo nesta conversa.
+// Pedido dele em 14/12/2026: pode falar o nome, mas não toda hora.
+const FRASES_SEM_CONTATO_SEM_NOME = [
+  'Isso depende do seu caso, então prefiro não te responder no chute. Me passa seu nome e um WhatsApp ou e-mail que a gente te chama, ou chama direto no WhatsApp aqui embaixo.',
+  'Essa a gente vê de perto com você, porque cada projeto da Viza Click é feito sob medida. Se me passar seu nome e um WhatsApp ou e-mail, a gente te chama. Ou, se quiser adiantar, é só chamar no WhatsApp aqui embaixo.',
+  'Isso é visto no seu caso, porque cada projeto da Viza Click é feito do jeito do negócio. Me deixa seu nome e um contato (WhatsApp ou e-mail) que a gente te procura, ou chama agora pelo botão do WhatsApp aqui embaixo.',
+];
+
+const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
+
+// A Lia já disse "Paulo" em alguma resposta desta conversa? "São Paulo"
+// (de onde a Viza é) não conta.
+export function jaCitouOPaulo(history = []) {
+  return history.some(
+    (m) => m.role === 'assistant' && /(?<!São )\bPaulo\b/.test(m.content)
+  );
+}
+
+export function fraseDePassagem({ jaTemContato, semNome = false }) {
   if (jaTemContato) {
-    return 'Isso o Paulo vê com você, e ele vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.';
+    return semNome
+      ? 'Isso a gente vê com você no contato que você deixou. Se quiser adiantar, é só chamar no WhatsApp aqui embaixo.'
+      : 'Isso o Paulo vê com você, e ele vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.';
   }
-  return FRASES_SEM_CONTATO[Math.floor(Math.random() * FRASES_SEM_CONTATO.length)];
+  return sortear(semNome ? FRASES_SEM_CONTATO_SEM_NOME : FRASES_SEM_CONTATO);
 }
