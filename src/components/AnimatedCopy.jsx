@@ -34,8 +34,9 @@ const START_PADRAO = "top 92%";
  *
  * O texto do hero espera a abertura revelar o site. Até 17/12/2026 isso
  * era um atraso fixo de 3s; agora é o sinal da própria abertura
- * (PRELOADER_OPEN_EVENT), porque a pessoa pode pular a abertura com um
- * toque e o hero não pode ficar esperando um relógio que não vale mais.
+ * (PRELOADER_OPEN_EVENT), que cai no mesmo 3,0s. Gatilho por estado, não
+ * por relógio (regra do Paulo): se a abertura atrasar ou for pulada (aba
+ * em segundo plano), o hero acompanha.
  */
 function tipoDeSplit(el) {
   const variante = (el.getAttribute("data-animate-variant") || "").trim();

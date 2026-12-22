@@ -7,27 +7,8 @@ import { SplitText } from "gsap/SplitText";
 import {
   PRELOADER_START_DELAY_S,
   PRELOADER_OPEN_AT_S,
-  PRELOADER_SKIP_TO_S,
-  PRELOADER_SKIP_SPEED,
-  PRELOADER_VISTA_KEY,
   marcarAbertura,
 } from "@/lib/preloader";
-
-function jaViuAbertura() {
-  try {
-    return window.sessionStorage.getItem(PRELOADER_VISTA_KEY) === "1";
-  } catch {
-    return false; // modo privado sem storage: mostra a abertura inteira
-  }
-}
-
-function marcarVista() {
-  try {
-    window.sessionStorage.setItem(PRELOADER_VISTA_KEY, "1");
-  } catch {
-    // sem storage, a próxima atualização mostra a abertura inteira de novo
-  }
-}
 
 gsap.registerPlugin(CustomEase, SplitText);
 
@@ -54,17 +35,13 @@ gsap.registerPlugin(CustomEase, SplitText);
  * sem flash de conteúdo por baixo. Não pula por prefers-reduced-motion
  * (regra do Paulo: a abertura é o produto).
  *
- * Pulo por gesto (17/12/2026): uma revisão no celular achou que a tela
- * escura com o logo girando "parece que o site não carregou". A animação
- * continua inteira pra quem espera; quem toca, clica, aperta uma tecla ou
- * tenta rolar a página faz a timeline correr direto pro clique do logo, e o
- * site abre em menos de um segundo. O gesto é o mesmo que a pessoa já faz
- * quando acha que travou, então não precisa de aviso escrito na tela.
- *
- * Segunda vez na mesma aba (22/12/2026): quem atualiza a página ou volta
- * pro site já viu a abertura inteira, então ela começa direto no clique do
- * logo, pelo mesmo caminho do pulo por gesto. A primeira visita continua
- * vendo tudo. Ver PRELOADER_VISTA_KEY.
+ * SEM ATALHO (22/12/2026, decisão do Paulo): por um dia a abertura teve
+ * pulo por gesto (toque, rolagem ou tecla corriam pro clique do logo,
+ * desde 17/12) e versão curta ao recarregar na mesma aba. O Paulo achou
+ * rápida demais e mandou voltar: roda inteira, sempre, como era até
+ * 14/12. Não colocar atalho de novo sem ele pedir. Ficou só o estado da
+ * abertura (marcarAbertura), que o hero e o botão da Lia usam pra saber
+ * quando entrar.
  */
 const TAGS = ["Sites", "Atendimento com IA", "Automações"];
 
@@ -79,12 +56,7 @@ export default function Preloader() {
       return;
     }
 
-    let removerGestos = () => {};
-
-    const repetida = jaViuAbertura();
-
     const finalizar = () => {
-      removerGestos();
       document.documentElement.style.overflow = "";
       preloader.style.display = "none";
       tagsOverlay.style.display = "none";
@@ -135,12 +107,7 @@ export default function Preloader() {
       const tl = gsap.timeline({
         defaults: { ease: "hop" },
         delay: PRELOADER_START_DELAY_S,
-        // Só conta como vista se a timeline tocou (inteira ou pulada pela
-        // própria pessoa). Aba aberta em segundo plano não marca.
-        onComplete: () => {
-          marcarVista();
-          finalizar();
-        },
+        onComplete: finalizar,
       });
 
       const revelar = () => gsap.set(titulos, { opacity: 1 });
@@ -177,36 +144,10 @@ export default function Preloader() {
       // O site começa a aparecer aqui: é o sinal pro texto do hero entrar.
       tl.call(() => marcarAbertura("abrindo"), null, PRELOADER_OPEN_AT_S);
 
-      // Pulo por gesto. Só adianta se ainda não passou do clique; depois
-      // disso o site já está abrindo e só acelera o resto.
-      const pular = () => {
-        removerGestos();
-        if (tl.time() < PRELOADER_SKIP_TO_S) tl.seek(PRELOADER_SKIP_TO_S);
-        tl.timeScale(PRELOADER_SKIP_SPEED);
-      };
-      const aoTeclar = (e) => {
-        // Tab e atalhos com modificador não são pressa de entrar.
-        if (e.key === "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
-        pular();
-      };
-      const gestos = ["pointerdown", "wheel", "touchmove"];
-      gestos.forEach((evt) =>
-        window.addEventListener(evt, pular, { passive: true })
-      );
-      window.addEventListener("keydown", aoTeclar);
-      removerGestos = () => {
-        gestos.forEach((evt) => window.removeEventListener(evt, pular));
-        window.removeEventListener("keydown", aoTeclar);
-      };
-
-      // Já viu nesta aba: começa no clique do logo, sem esperar gesto.
-      if (repetida) pular();
-
       return () => splits.forEach((s) => s.revert());
     });
 
     return () => {
-      removerGestos();
       ctx.revert();
       document.documentElement.style.overflow = "";
     };

@@ -8,15 +8,14 @@
 // gordura pra cortar. Não encurtar de novo sem ele pedir. Em 24/11/2026
 // a cortina virou a abertura "o clique" com estes mesmos tempos.
 //
-// Em 17/12/2026 uma revisão do site no celular reclamou que a abertura
-// "parece que o site não carregou". Os tempos continuam os mesmos; o que
-// mudou é que quem tem pressa pode pular (toque, clique, tecla ou tentar
-// rolar), e aí a abertura corre direto pro clique que abre o site.
+// Pulo por gesto (17/12/2026) e versão curta ao recarregar (22/12/2026)
+// existiram por um dia e saíram no mesmo 22/12: o Paulo achou a abertura
+// rápida demais. Ela roda inteira, sempre. Não pôr atalho sem ele pedir.
 
 export const PRELOADER_DONE_EVENT = "vc:preloader-done";
 
-// Disparado no instante em que o círculo começa a abrir o site (com ou sem
-// pulo). É o sinal pro texto do hero entrar.
+// Disparado no instante em que o círculo começa a abrir o site. É o sinal
+// pro texto do hero entrar (dá os mesmos 3,0s do atraso fixo antigo).
 export const PRELOADER_OPEN_EVENT = "vc:preloader-abrindo";
 
 // Respiro antes da timeline começar, pra fonte carregar e o primeiro
@@ -27,23 +26,6 @@ export const PRELOADER_START_DELAY_S = 0.6;
 // abertura começa a crescer a partir do logo. Somado ao delay dá os 3,0s
 // absolutos de sempre (era o instante em que a cortina antiga se partia).
 export const PRELOADER_OPEN_AT_S = 2.4;
-
-// Pra onde a abertura pula quando a pessoa toca na tela: logo antes do
-// logo "clicar", pra marca ainda fazer o gesto dela em vez de sumir seco.
-export const PRELOADER_SKIP_TO_S = 2.2;
-
-// Velocidade do resto da abertura depois do pulo. Com 1,6 o site termina
-// de abrir em menos de um segundo depois do toque.
-export const PRELOADER_SKIP_SPEED = 1.6;
-
-// Marca na sessionStorage de que esta aba já viu a abertura inteira
-// (22/12/2026, o Paulo deixou decidir "da melhor forma"). A primeira visita
-// sempre vê a abertura completa: é o momento de impacto da marca e a regra
-// de não encurtar continua valendo pra ela. Quem atualiza a página ou volta
-// pro site na mesma aba já viu, e aí a abertura começa direto no clique do
-// logo (o mesmo caminho do pulo por gesto, ~1s). Aba nova ou outro dia:
-// abertura inteira de novo.
-export const PRELOADER_VISTA_KEY = "vc:abertura-vista";
 
 /**
  * Estado da abertura, guardado na window pra qualquer componente consultar
