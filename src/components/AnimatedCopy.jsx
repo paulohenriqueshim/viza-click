@@ -4,9 +4,17 @@ import { useEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { PRELOADER_HERO_DELAY_S } from "@/lib/preloader";
+import { PRELOADER_OPEN_EVENT, estadoAbertura } from "@/lib/preloader";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
+
+// Ponto de disparo padrão das animações de rolagem. Era "top 70%" até
+// 17/12/2026: o texto só começava a subir quando já estava no meio da
+// tela, então a pessoa via a área vazia (no celular, entre Serviços e a
+// Lia, parecia fim de página) e depois as linhas cortadas pela metade no
+// meio do movimento. Com "top 92%" o texto anima enquanto entra pela borda
+// de baixo e já está inteiro quando chega na altura de leitura.
+const START_PADRAO = "top 92%";
 
 /**
  * Sistema declarativo de reveal de texto, adaptado do projeto de
@@ -19,10 +27,15 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
  *   data-animate-on-scroll="true"       dispara ao entrar na viewport
  *   data-animate-delay="0.8"            atraso em segundos
  *   data-animate-stagger="0.1"          intervalo entre linhas/palavras
- *   data-animate-start="top 70%"        ponto de disparo do ScrollTrigger
+ *   data-animate-start="top 92%"        ponto de disparo do ScrollTrigger
  *
  * O texto começa deslocado pra baixo dentro de uma máscara com overflow
  * hidden e sobe pro lugar.
+ *
+ * O texto do hero espera a abertura revelar o site. Até 17/12/2026 isso
+ * era um atraso fixo de 3s; agora é o sinal da própria abertura
+ * (PRELOADER_OPEN_EVENT), porque a pessoa pode pular a abertura com um
+ * toque e o hero não pode ficar esperando um relógio que não vale mais.
  */
 function tipoDeSplit(el) {
   const variante = (el.getAttribute("data-animate-variant") || "").trim();
@@ -33,21 +46,19 @@ function tipoDeSplit(el) {
     : "lines";
 }
 
-function animar(el, { preloaderVisivel, hero }) {
+function animar(el, { esperando, hero }) {
   const noScroll = el.getAttribute("data-animate-on-scroll") === "true";
 
-  let delay = parseFloat(el.getAttribute("data-animate-delay")) || 0;
+  const delay = parseFloat(el.getAttribute("data-animate-delay")) || 0;
 
-  // O atraso do preloader só vale pro hero, e só enquanto a abertura
-  // estiver rodando. Sem isso o texto do hero animaria escondido atrás
-  // dela e a pessoa só veria o resultado, nunca o movimento.
-  if (preloaderVisivel && !noScroll && hero?.contains(el)) {
-    delay += PRELOADER_HERO_DELAY_S;
-  }
+  // Só o hero espera a abertura, e só enquanto ela estiver cobrindo o
+  // site. Sem isso o texto do hero animaria escondido atrás dela e a
+  // pessoa só veria o resultado, nunca o movimento.
+  const esperaAbertura = !noScroll && hero?.contains(el);
 
   const duration = parseFloat(el.getAttribute("data-animate-duration")) || 0.75;
   const stagger = parseFloat(el.getAttribute("data-animate-stagger")) || 0.1;
-  const start = (el.getAttribute("data-animate-start") || "top 70%").trim();
+  const start = (el.getAttribute("data-animate-start") || START_PADRAO).trim();
   const tipo = tipoDeSplit(el);
 
   return SplitText.create(el, {
@@ -62,31 +73,47 @@ function animar(el, { preloaderVisivel, hero }) {
 
       // Devolver a tween é o que permite o GSAP limpar sozinho quando o
       // autoSplit refaz a divisão no resize.
-      return gsap.to(alvos, {
+      const tween = gsap.to(alvos, {
         yPercent: 0,
         duration,
         ease: "power3.out",
         delay,
         stagger,
+        paused: esperaAbertura && esperando.ativo,
         scrollTrigger: noScroll
           ? { trigger: el, start, toggleActions: "play none none none" }
           : undefined,
       });
+      if (esperaAbertura && esperando.ativo) esperando.tweens.add(tween);
+      return tween;
     },
   });
 }
 
 export default function AnimatedCopy() {
   useEffect(() => {
-    const preloaderVisivel = !!document.querySelector(".preloader");
     const hero = document.querySelector("[data-hero]");
     const splits = [];
 
+    // Fila do hero: as tweens nascem pausadas enquanto a abertura cobre o
+    // site e tocam (com o próprio atraso) no instante em que ela abre.
+    const esperando = { ativo: estadoAbertura() === "rodando", tweens: new Set() };
+    const abrir = () => {
+      if (!esperando.ativo) return;
+      esperando.ativo = false;
+      esperando.tweens.forEach((t) => t.restart(true));
+      esperando.tweens.clear();
+    };
+    window.addEventListener(PRELOADER_OPEN_EVENT, abrir);
+
     const iniciar = () => {
+      // A fonte pode demorar mais que a abertura: se o site já abriu, o
+      // hero entra direto em vez de esperar um sinal que já passou.
+      if (estadoAbertura() !== "rodando") esperando.ativo = false;
       document.querySelectorAll("[data-animate-variant]").forEach((el) => {
         const v = el.getAttribute("data-animate-variant");
         if (v !== "slide" && v !== "slide-lines" && v !== "slide-words") return;
-        splits.push(animar(el, { preloaderVisivel, hero }));
+        splits.push(animar(el, { esperando, hero }));
       });
       ScrollTrigger.refresh();
     };
@@ -98,7 +125,10 @@ export default function AnimatedCopy() {
     if (fontes?.then) fontes.then(iniciar).catch(iniciar);
     else iniciar();
 
-    return () => splits.forEach((s) => s?.revert());
+    return () => {
+      window.removeEventListener(PRELOADER_OPEN_EVENT, abrir);
+      splits.forEach((s) => s?.revert());
+    };
   }, []);
 
   return null;

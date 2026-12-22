@@ -78,6 +78,9 @@ export default function Projetos() {
 
     const preventSelect = (e) => e.preventDefault();
     wrapper.addEventListener("selectstart", preventSelect);
+    // Sem isso, no computador, arrastar em cima de um card puxava o link
+    // (o "fantasma" do endereço) em vez de mover o carrossel.
+    wrapper.addEventListener("dragstart", preventSelect);
     wrapper.style.userSelect = "none";
     wrapper.style.touchAction = "pan-y";
 
@@ -94,9 +97,27 @@ export default function Projetos() {
         largura: slide.offsetWidth,
         esquerda: slide.offsetLeft,
       }));
-      vwOffset = window.innerWidth * 0.1;
+      // Quanto a pilha dos cards que já passaram fica pra dentro. No
+      // celular 10vw era pouco: girado, o canto do card de trás aparecia
+      // como uma lasca torta na borda da tela. Com no mínimo 72px a pilha
+      // fica inteira atrás do card da frente quando o carrossel para.
+      vwOffset = Math.max(window.innerWidth * 0.1, 72);
     };
     medir();
+
+    // Pontos de encaixe: um por card, com ele alinhado onde o primeiro
+    // começa. O encaixe do próprio smooothy centraliza o card e ignora a
+    // margem entre eles, por isso o encaixe aqui é feito à mão (ver o
+    // animate). Os pontos saem das métricas, então nunca leem layout no
+    // loop.
+    const pontoMaisProximo = (valor) => {
+      let melhor = 0;
+      metricas.forEach((m) => {
+        const p = -(m.esquerda - metricas[0].esquerda);
+        if (Math.abs(p - valor) < Math.abs(melhor - valor)) melhor = p;
+      });
+      return melhor;
+    };
 
     const slider = new Core(wrapper, {
       infinite: false,
@@ -105,10 +126,13 @@ export default function Projetos() {
       lerpFactor: 0.02,
       speedDecay: 0.97,
       bounceLimit: 0,
-      setOffset: ({ itemWidth, totalWidth }) => {
-        const gap = window.innerWidth * 0.02;
-        const lastSlideOffset = (CLIENTES.length - 1) * (itemWidth + gap);
-        return totalWidth - lastSlideOffset;
+      // O fim do arraste é o último card no lugar do primeiro. A conta
+      // antiga supunha 2vw de margem, mas no celular ela é 4vw, e o último
+      // card parava fora do alinhamento. É medido aqui (fora do loop), na
+      // criação e em cada resize do smooothy.
+      setOffset: ({ totalWidth }) => {
+        const ultimo = slides[slides.length - 1];
+        return totalWidth - (ultimo.offsetLeft - slides[0].offsetLeft);
       },
       onUpdate: (instance) => {
         slides.forEach((slide, i) => {
@@ -135,9 +159,17 @@ export default function Projetos() {
     let animId = null;
     let wasDragging = false;
     let momentum = 0;
+    let destino = null;
+    let ultimaRoda = 0;
     let visivel = false;
     const MOMENTUM_MULTIPLIER = 10;
     const MOMENTUM_DECAY = 0.96;
+    // Quanto tempo a roda do mouse (ou o trackpad) precisa ficar parada
+    // pra o carrossel encaixar no card mais próximo.
+    const RODA_PARADA_MS = 150;
+
+    const encaixado = () =>
+      Math.abs(pontoMaisProximo(slider.target) - slider.target) < 0.5;
 
     // O loop parava de existir só ao desmontar, ou seja: nunca. Ele rodava
     // com o carrossel fora da tela e com o carrossel parado, gastando um
@@ -146,22 +178,42 @@ export default function Projetos() {
     const parado = () =>
       !slider.isDragging &&
       Math.abs(momentum) <= 0.5 &&
+      destino === null &&
+      encaixado() &&
       Math.abs(slider.target - slider.current) < 0.05;
 
+    // Encaixe por card (17/12/2026). Sem ele o carrossel parava em qualquer
+    // ponto, e no celular isso deixava o card da frente meio girado pra
+    // fora da tela, com nome e segmento cortados ("M2 PISOS V"). A inércia
+    // continua: no soltar, o deslize é recalculado pra terminar exatamente
+    // num card, em vez de parar onde a força acabar.
     function animate() {
       slider.update();
 
       if (slider.isDragging) {
         wasDragging = true;
         momentum = 0;
+        destino = null;
       } else if (wasDragging) {
-        momentum = slider.speed * MOMENTUM_MULTIPLIER;
         wasDragging = false;
+        const impulso = slider.speed * MOMENTUM_MULTIPLIER;
+        // Soma da série geométrica: até onde o deslize iria sozinho.
+        const projetado = slider.target + impulso / (1 - MOMENTUM_DECAY);
+        destino = pontoMaisProximo(projetado);
+        momentum = (destino - slider.target) * (1 - MOMENTUM_DECAY);
       }
       if (Math.abs(momentum) > 0.5) {
         slider.target += momentum;
         momentum *= MOMENTUM_DECAY;
         slider.target = Math.max(slider.maxScroll, Math.min(0, slider.target));
+      } else if (
+        !slider.isDragging &&
+        performance.now() - ultimaRoda > RODA_PARADA_MS
+      ) {
+        // Fim do deslize (sobra de poucos pixels) ou roda parada: encaixa.
+        momentum = 0;
+        slider.target = destino ?? pontoMaisProximo(slider.target);
+        destino = null;
       }
 
       if (parado()) {
@@ -181,6 +233,33 @@ export default function Projetos() {
     gestos.forEach((evt) =>
       wrapper.addEventListener(evt, acordar, { passive: true })
     );
+    const aoRodar = () => {
+      ultimaRoda = performance.now();
+    };
+    wrapper.addEventListener("wheel", aoRodar, { passive: true });
+
+    // Arrastar não é clicar. Cada card é um link pro projeto do cliente, e
+    // soltar o arraste em cima de um card disparava o clique e abria o site
+    // dele sem a pessoa querer. Toque e clique parados continuam abrindo.
+    let inicioX = 0;
+    let arrastou = false;
+    const aoApertar = (e) => {
+      inicioX = e.clientX;
+      arrastou = false;
+    };
+    const aoMover = (e) => {
+      if (e.buttons === 0 && e.pointerType === "mouse") return;
+      if (Math.abs(e.clientX - inicioX) > 8) arrastou = true;
+    };
+    const aoClicar = (e) => {
+      if (!arrastou) return;
+      e.preventDefault();
+      e.stopPropagation();
+      arrastou = false;
+    };
+    wrapper.addEventListener("pointerdown", aoApertar, { passive: true });
+    wrapper.addEventListener("pointermove", aoMover, { passive: true });
+    wrapper.addEventListener("click", aoClicar, true);
 
     const observador = new IntersectionObserver(
       ([entrada]) => {
@@ -206,7 +285,12 @@ export default function Projetos() {
       observador.disconnect();
       window.removeEventListener("resize", aoRedimensionar);
       gestos.forEach((evt) => wrapper.removeEventListener(evt, acordar));
+      wrapper.removeEventListener("wheel", aoRodar);
+      wrapper.removeEventListener("pointerdown", aoApertar);
+      wrapper.removeEventListener("pointermove", aoMover);
+      wrapper.removeEventListener("click", aoClicar, true);
       wrapper.removeEventListener("selectstart", preventSelect);
+      wrapper.removeEventListener("dragstart", preventSelect);
       slider.destroy();
     };
   }, []);
@@ -237,7 +321,7 @@ export default function Projetos() {
       <div className="relative">
         <div
           ref={wrapperRef}
-          className="flex items-center will-change-transform cursor-grab active:cursor-grabbing pl-6 md:pl-10"
+          className="flex items-stretch will-change-transform cursor-grab active:cursor-grabbing pl-6 md:pl-10"
         >
           {CLIENTES.map((cliente, index) => {
             const tema = TEMAS[CICLO_DE_CORES[index % CICLO_DE_CORES.length]];
@@ -247,7 +331,7 @@ export default function Projetos() {
                 href={cliente.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`shrink-0 w-[72vw] md:w-[27vw] h-[72vw] md:h-[22vw] rounded-[1.25rem] flex flex-col justify-between p-6 md:p-8 no-underline ${
+                className={`shrink-0 w-[72vw] md:w-[27vw] min-h-[72vw] md:min-h-[22vw] rounded-[1.25rem] flex flex-col justify-between p-6 md:p-8 no-underline ${
                   index < CLIENTES.length - 1 ? "mr-[4vw] md:mr-[2vw]" : ""
                 }`}
                 style={{

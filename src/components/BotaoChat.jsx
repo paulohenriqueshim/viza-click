@@ -21,11 +21,12 @@ export default function BotaoChat({
   children,
   variante = "solido",
   className = "",
+  pergunta,
 }) {
   return (
     <button
       type="button"
-      onClick={abrirChat}
+      onClick={() => abrirChat(pergunta)}
       className={`group type-label inline-flex items-center justify-center gap-3 px-10 py-5 transition-all duration-300 hover:gap-5 ${VARIANTES[variante]} ${className}`}
     >
       {children}

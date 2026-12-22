@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
+import BotaoLiaFlutuante from "./BotaoLiaFlutuante";
 import { WHATSAPP_URL } from "@/lib/contact";
 import { ABRIR_CHAT_EVENT } from "@/lib/chat-ui";
 
@@ -151,8 +152,17 @@ export default function ChatWidget() {
 
   // Os CTAs da página abrem o chat por evento, sem precisar subir este
   // estado pra um contexto só por causa de dois botões.
+  // Com pergunta pronta (link "Quanto custa?" da página), ela entra no campo
+  // sem apagar o que a pessoa já tinha começado a escrever.
   useEffect(() => {
-    const abrir = () => setOpen(true);
+    const abrir = (e) => {
+      setOpen(true);
+      const pergunta = e?.detail?.pergunta;
+      if (pergunta) {
+        setInput((atual) => (atual.trim() ? atual : pergunta));
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
     window.addEventListener(ABRIR_CHAT_EVENT, abrir);
     return () => window.removeEventListener(ABRIR_CHAT_EVENT, abrir);
   }, []);
@@ -281,10 +291,12 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Sem botão flutuante (09/09/2026): a página já tem três CTAs que
-          abrem a Lia (hero, seção dela e fechamento), e mais um botão fixo
-          na tela virava repetição em cima de repetição. A entrada agora é
-          só pelos CTAs, via evento ABRIR_CHAT_EVENT. */}
+      {/* Botão flutuante de volta desde 17/12/2026 (tinha saído em
+          09/09/2026): quem procura o chat no canto não achava. Ele some com
+          o painel aberto e quando um botão da página passa por baixo dele
+          (ver BotaoLiaFlutuante.jsx). Os CTAs das seções continuam abrindo
+          o mesmo painel pelo evento ABRIR_CHAT_EVENT. */}
+      {!open && <BotaoLiaFlutuante onAbrir={() => setOpen(true)} />}
       {open && (
         <div
           ref={painelRef}

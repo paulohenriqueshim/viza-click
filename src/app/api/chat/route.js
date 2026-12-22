@@ -9,6 +9,7 @@ import { getAIReply } from '@/lib/chat/provider';
 import { notifyHandoff } from '@/lib/chat/notify';
 import { negouServico, fraseDePassagem, jaCitouOPaulo } from '@/lib/chat/negacao';
 import { ipDaRequisicao, verificarLimite } from '@/lib/chat/rateLimit';
+import { conferirPrecos, produtoDaConversa, respostaDePreco } from '@/lib/precos';
 
 export const runtime = 'nodejs';
 
@@ -19,7 +20,7 @@ const MAX_HISTORY_MESSAGES = 40;
 const MAX_MESSAGE_LENGTH = 2000;
 
 const PERGUNTA_DE_PRECO =
-  /\b(pre[çc]os?|quanto (custa|custam|fica|ficam|sai|saem|cobra|cobram|[ée]|seria|ficaria|t[áa])|qual (o|[ée] o|seria o) valor|valores|parcel\w*|desconto|forma de pagamento|tabela de pre[çc]o)/i;
+  /\b(pre[çc]os?|quanto (custa|custam|fica|ficam|sai|saem|cobra|cobram|[ée]|seria|ficaria|t[áa])|qual (o|[ée] o|seria o) valor|valores|parcel\w*|desconto|forma de pagamento|tabela de pre[çc]o|achei caro|muito caro|mais barato|(faz|fecha|sai) por \d)/i;
 
 export async function POST(request) {
   // Trava de custo ANTES de qualquer coisa: nada de gastar chamada de API (nem
@@ -64,12 +65,15 @@ export async function POST(request) {
     return Response.json({ error: 'history inválido' }, { status: 400 });
   }
 
-  // Pergunta de preço SEMPRE passa pro Paulo (regra dele). Só o prompt não
-  // segurou: nos testes de 05/11/2026 a Lia às vezes explicava "depende do
-  // caso" e devolvia uma pergunta, sem passar a venda nem mostrar o botão do
-  // WhatsApp. Aqui a passagem é obrigatória nessa resposta. A lista evita
+  // Pergunta de preço SEMPRE passa pro Paulo (regra dele). A lista evita
   // de propósito "orçamento" (é coisa que a automação faz) e "valor" solto
   // ("agrega valor"), pra não tratar dúvida de produto como venda.
+  //
+  // Até 21/12/2026 a passagem era forçada pela API (tool_choice) e a Lia
+  // não escrevia nada: a rota punha uma frase pronta sem valor. Desde
+  // 22/12/2026 ela fala o valor de partida (src/lib/precos.js), então a
+  // chamada é normal e a rota garante o resto lá embaixo: confere os
+  // números e, se ela não chamou a passagem, registra do mesmo jeito.
   const ultimaDoUsuario = [...history].reverse().find((m) => m.role === 'user')?.content || '';
   const perguntouPreco = PERGUNTA_DE_PRECO.test(ultimaDoUsuario);
   // Se a Lia já falou o nome do Paulo nesta conversa, as frases prontas
@@ -78,9 +82,35 @@ export async function POST(request) {
   const semNome = jaCitouOPaulo(history);
 
   try {
-    const resposta = await getAIReply(history, { forcarPassagem: perguntouPreco });
+    const resposta = await getAIReply(history);
     const { custo } = resposta;
     let { text, handoff } = resposta;
+
+    // Também confere resposta que fala em dinheiro sem a pergunta ter cara
+    // de preço ("tem mensalidade?" e ela solta um valor).
+    const falouDinheiro = /R\$|\breais\b/i.test(text || '');
+    const produto = produtoDaConversa(history);
+    const precoErrado = falouDinheiro && !conferirPrecos(text, produto);
+
+    if ((perguntouPreco || precoErrado) && handoff?.tipo_de_saida !== 'abuso') {
+      // Valor errado dito pro cliente vira problema do Paulo: se ela
+      // escreveu número fora da tabela, valor no produto errado, ou nada,
+      // entra a resposta montada no código com os valores certos.
+      if (!conferirPrecos(text, produto)) {
+        if (text) console.warn('[chat] Lia errou preço; trocado pela resposta da tabela');
+        text = respostaDePreco(produto);
+      }
+      // Sem a chamada da ferramenta não aparece o botão do WhatsApp nem sai
+      // o e-mail. Ela esquece às vezes; a rota registra do mesmo jeito.
+      handoff = handoff || {
+        tipo_de_saida: 'quer_comprar',
+        servico_indicado:
+          { escala: 'automacao', sistema: 'automacao', site: 'site', cartao: 'nao_definido',
+            avaliacao: 'cartao_avaliacao', atendimento: 'atendimento_ia' }[produto] || 'nao_definido',
+        dor_ou_necessidade: ultimaDoUsuario.slice(0, 300),
+        resumo_para_atendente: `Perguntou preço${produto ? ` (${produto})` : ''}; a Lia passou o valor de partida.`,
+      };
+    }
 
     // A Lia nunca diz que a Viza "não faz" algo fora da lista fechada do
     // que de fato não fazemos (ver negacao.js). Em 12/11/2026 ela disse a
@@ -160,32 +190,32 @@ export async function POST(request) {
     const temContato = passouProPaulo && Boolean(handoff.contato?.trim());
 
     // Passagem sem texto deixa a pessoa sem confirmação e some do histórico
-    // (é por isso que a Lia esquecia que já tinha registrado). Em pergunta
-    // de preço o texto do modelo é trocado SEMPRE por estas frases: em
-    // produção, mesmo com a passagem forçada, ela escrevia junto e puxava
-    // versões e mensalidade, e o Paulo quer preço só passado pra ele.
-    if (passouProPaulo && (!text || perguntouPreco)) {
+    // (é por isso que a Lia esquecia que já tinha registrado). Pergunta de
+    // preço nunca chega aqui sem texto: tem a resposta da tabela acima.
+    if (passouProPaulo && !text) {
       if (temContato && !jaPassou?.temContato) {
         text = semNome
           ? 'Anotado! A gente te chama nesse contato.'
           : 'Anotado! O Paulo vai te chamar nesse contato.';
       } else if (jaPassou?.temContato) {
         text = semNome
-          ? 'Isso vem na proposta, e a gente te chama no contato que você deixou. Se quiser adiantar, é só chamar no WhatsApp aqui embaixo.'
-          : 'Isso quem passa é o Paulo, e ele vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.';
+          ? 'Isso a gente vê no seu caso, e te chama no contato que você deixou. Se quiser adiantar, é só chamar no WhatsApp aqui embaixo.'
+          : 'Isso o Paulo vê no seu caso, e ele vai te chamar no contato que você deixou. Se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.';
       } else {
         // Três jeitos de dizer a mesma coisa, sorteados: a Lia não pode soar
-        // como resposta pronta (pedido do Paulo).
+        // como resposta pronta (pedido do Paulo). Desde 22/12/2026 não falam
+        // mais "valores quem passa é o Paulo": a Lia passou a dizer o valor
+        // de partida, e preço nunca cai aqui.
         const frases = semNome
           ? [
-              'Valores e condições vêm numa proposta montada em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que a gente te chama, ou, se preferir, chama direto no WhatsApp aqui embaixo.',
-              'Essa parte sai numa proposta sob medida, de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, a gente te chama. Ou, se quiser adiantar, é só chamar no WhatsApp aqui embaixo.',
-              'Valores a gente passa na proposta, porque cada uma sai sob medida. Me deixa seu nome e um contato (WhatsApp ou e-mail) que a gente te procura, ou chama agora mesmo pelo botão do WhatsApp aqui embaixo.',
+              'Isso a gente monta em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que a gente te chama, ou, se preferir, chama direto no WhatsApp aqui embaixo.',
+              'Essa parte sai sob medida, de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, a gente te chama. Ou, se quiser adiantar, é só chamar no WhatsApp aqui embaixo.',
+              'Isso a gente vê direitinho no seu caso. Me deixa seu nome e um contato (WhatsApp ou e-mail) que a gente te procura, ou chama agora mesmo pelo botão do WhatsApp aqui embaixo.',
             ]
           : [
-              'Valores e condições quem passa é o Paulo, porque a proposta é montada em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que ele te chama, ou se preferir, chama ele direto no WhatsApp aqui embaixo.',
-              'Essa parte é com o Paulo: ele monta a proposta de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, ele te chama. Ou, se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.',
-              'Quem fala de valores é o Paulo, porque cada proposta sai sob medida. Me deixa seu nome e um contato (WhatsApp ou e-mail) que ele te procura, ou chama ele agora mesmo pelo botão do WhatsApp aqui embaixo.',
+              'Isso o Paulo vê com você, em cima do seu caso. Me passa seu nome e um WhatsApp ou e-mail que ele te chama, ou se preferir, chama ele direto no WhatsApp aqui embaixo.',
+              'Essa parte é com o Paulo: ele vê de acordo com o que você precisa. Se me passar seu nome e um WhatsApp ou e-mail, ele te chama. Ou, se quiser adiantar, é só chamar ele no WhatsApp aqui embaixo.',
+              'Quem vê isso com você é o Paulo. Me deixa seu nome e um contato (WhatsApp ou e-mail) que ele te procura, ou chama ele agora mesmo pelo botão do WhatsApp aqui embaixo.',
             ];
         text = frases[Math.floor(Math.random() * frases.length)];
       }

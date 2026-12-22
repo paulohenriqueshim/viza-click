@@ -1,12 +1,22 @@
 import BotaoChat from "./BotaoChat";
 import BotaoWhatsApp from "./BotaoWhatsApp";
-import { EMAIL } from "@/lib/contact";
+import {
+  EMAIL,
+  WHATSAPP_URL,
+  WHATSAPP_EXIBICAO,
+  AREA_ATENDIMENTO,
+} from "@/lib/contact";
 
 /**
  * Fechamento da página. Desde 24/11/2026 o WhatsApp é o botão principal (a
  * maioria das visitas vem do Instagram querendo falar com o Paulo) e a Lia
  * fica ao lado pra quem quer tirar dúvida antes. O e-mail, que era botão,
  * virou linha discreta embaixo: quase ninguém do Instagram escolhe e-mail.
+ *
+ * Desde 17/12/2026 o número do WhatsApp aparece escrito e a área de
+ * atendimento também: quem quer salvar o contato ou saber se a Viza atende
+ * a cidade dele não tinha onde ver. CNPJ e endereço só entram quando o
+ * Paulo passar os dados (não inventar).
  */
 export default function CtaFinal() {
   return (
@@ -51,6 +61,22 @@ export default function CtaFinal() {
                 {EMAIL}
               </a>
             </p>
+
+            <dl className="mt-8 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-3 border-t border-border pt-6">
+              <dt className="type-label text-fg-muted">WhatsApp</dt>
+              <dd className="type-body">
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-fg underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                >
+                  {WHATSAPP_EXIBICAO}
+                </a>
+              </dd>
+              <dt className="type-label text-fg-muted">Atendimento</dt>
+              <dd className="type-body text-fg">{AREA_ATENDIMENTO}</dd>
+            </dl>
           </div>
 
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row">

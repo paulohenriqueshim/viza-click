@@ -1,6 +1,7 @@
 import BotaoChat from "./BotaoChat";
 import { IconeWhatsApp } from "./BotaoWhatsApp";
 import { whatsappUrl } from "@/lib/contact";
+import PerguntarLia from "./PerguntarLia";
 
 /**
  * Os cinco serviços da casa. A lista nasceu em 15/09/2026, junto com a
@@ -65,7 +66,7 @@ export default function Servicos() {
   return (
     <section
       id="servicos"
-      className="border-t border-border px-6 py-28 md:px-10 md:py-40"
+      className="border-t border-border px-6 pt-28 pb-20 md:px-10 md:pt-40 md:pb-28"
     >
       <div className="mx-auto max-w-[110rem]">
         <p
@@ -150,6 +151,29 @@ export default function Servicos() {
               </div>
             </article>
           ))}
+
+          {/* Faixa de investimento. Nasceu em 17/12/2026 (uma revisão do
+              site apontou que quem quer comparar antes de chamar não achava
+              referência de preço). Em 22/12/2026 o Paulo deu os valores e
+              pediu pra não estampar no site: a faixa convida a perguntar pra
+              Lia, que responde o valor de partida na hora e já pede o
+              contato. Valores em lib/precos.js. Mesma grade dos itens acima. */}
+          <div className="grid gap-3 border-b border-border py-8 md:grid-cols-[6rem_minmax(0,1.1fr)_minmax(0,1fr)] md:items-baseline md:gap-12 md:py-10">
+            <span className="type-label text-accent">R$</span>
+            <p className="type-label text-fg-muted">Investimento</p>
+            <div>
+              <p className="type-body max-w-xl text-fg">
+                Quer saber quanto custa? A Lia te passa os valores agora, aqui
+                mesmo no chat.
+              </p>
+              <PerguntarLia
+                pergunta="Quais são os valores de vocês?"
+                className="mt-5"
+              >
+                Perguntar valores pra Lia
+              </PerguntarLia>
+            </div>
+          </div>
         </div>
 
         <div className="mt-14 flex flex-col gap-8 md:mt-20 md:flex-row md:items-end md:justify-between">

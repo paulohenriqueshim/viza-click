@@ -24,5 +24,17 @@ export function whatsappUrl(assunto) {
 }
 
 export const WHATSAPP_URL = whatsappUrl();
+
+// O número escrito por extenso (17/12/2026), pra quem quer salvar ou
+// discar em vez de tocar no botão. Sai do mesmo WHATSAPP_NUMBER, então
+// trocar o número lá troca aqui também. Ex.: "(11) 99594-5650".
+export const WHATSAPP_EXIBICAO = `(${WHATSAPP_NUMBER.slice(2, 4)}) ${WHATSAPP_NUMBER.slice(
+  4,
+  9
+)}-${WHATSAPP_NUMBER.slice(9)}`;
+
+// De onde a Viza atende. Mesmo fato que a Lia fala ("São Paulo, atendendo o
+// mundo todo, tudo online", em lib/chat/systemPrompt.js).
+export const AREA_ATENDIMENTO = "De São Paulo, online pra todo o Brasil";
 export const INSTAGRAM_URL = "https://instagram.com/viza.click";
 export const EMAIL = "contato@viza.click";

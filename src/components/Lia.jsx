@@ -14,9 +14,12 @@ import BotaoChat from "./BotaoChat";
  */
 export default function Lia() {
   return (
+    // Respiro de cima menor que o das outras seções desde 17/12/2026 (e o
+    // de baixo de Serviços também): somados, os dois davam quase meia tela
+    // de carvão vazio no celular, que lia como fim de página.
     <section
       id="lia"
-      className="border-t border-border px-6 py-28 md:px-10 md:py-40"
+      className="border-t border-border px-6 pt-20 pb-28 md:px-10 md:pt-28 md:pb-40"
     >
       <div className="mx-auto max-w-[110rem]">
         <p

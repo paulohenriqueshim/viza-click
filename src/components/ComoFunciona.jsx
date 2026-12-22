@@ -1,5 +1,6 @@
 import BotaoChat from "./BotaoChat";
 import BotaoWhatsApp from "./BotaoWhatsApp";
+import PerguntarLia from "./PerguntarLia";
 
 /**
  * "Como funciona" do sistema de escala, logo abaixo do hero (24/11/2026).
@@ -105,6 +106,16 @@ export default function ComoFunciona() {
               Tirar dúvida com a Lia
             </BotaoChat>
           </div>
+
+          {/* "Quanto custa?" é a pergunta que mais chega dos Reels da
+              escala (22/12/2026). O valor não fica estampado: a Lia
+              responde o de partida e pede o contato. Ver lib/precos.js. */}
+          <PerguntarLia
+            pergunta="Quanto custa o sistema de escala?"
+            className="mt-8"
+          >
+            Quanto custa? A Lia te fala na hora
+          </PerguntarLia>
         </div>
       </div>
     </section>

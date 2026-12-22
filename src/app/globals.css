@@ -71,8 +71,17 @@ html {
 }
 
 @layer base {
+  /* Altura exata do header fixo (Header.jsx): a âncora do menu para com o
+     topo da seção encostado embaixo dele, nem escondida atrás nem com
+     uma faixa vazia a mais. Era 6rem até 17/12/2026. */
   section[id] {
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 4.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    section[id] {
+      scroll-margin-top: 5rem;
+    }
   }
 
   /* Título é elemento gráfico, não texto pra copiar. Evita o arrasto azul
