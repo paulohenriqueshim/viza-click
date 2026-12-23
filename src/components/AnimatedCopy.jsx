@@ -34,7 +34,8 @@ const START_PADRAO = "top 92%";
  *
  * O texto do hero espera a abertura revelar o site. Até 17/12/2026 isso
  * era um atraso fixo de 3s; agora é o sinal da própria abertura
- * (PRELOADER_OPEN_EVENT), que cai no mesmo 3,0s. Gatilho por estado, não
+ * (PRELOADER_OPEN_EVENT), no instante em que o círculo abre o site
+ * (PRELOADER_OPEN_AT_S em lib/preloader). Gatilho por estado, não
  * por relógio (regra do Paulo): se a abertura atrasar ou for pulada (aba
  * em segundo plano), o hero acompanha.
  */

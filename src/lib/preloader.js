@@ -15,7 +15,7 @@
 export const PRELOADER_DONE_EVENT = "vc:preloader-done";
 
 // Disparado no instante em que o círculo começa a abrir o site. É o sinal
-// pro texto do hero entrar (dá os mesmos 3,0s do atraso fixo antigo).
+// pro texto do hero entrar (ver PRELOADER_OPEN_AT_S abaixo).
 export const PRELOADER_OPEN_EVENT = "vc:preloader-abrindo";
 
 // Respiro antes da timeline começar, pra fonte carregar e o primeiro
@@ -23,9 +23,11 @@ export const PRELOADER_OPEN_EVENT = "vc:preloader-abrindo";
 export const PRELOADER_START_DELAY_S = 0.6;
 
 // Instante da timeline (sem contar o delay acima) em que o círculo da
-// abertura começa a crescer a partir do logo. Somado ao delay dá os 3,0s
-// absolutos de sempre (era o instante em que a cortina antiga se partia).
-export const PRELOADER_OPEN_AT_S = 2.4;
+// abertura começa a crescer a partir do logo. Era 2.4 (3,0s absolutos, o
+// instante em que a cortina antiga se partia) até a abertura "a
+// construção" de 22/12/2026, que monta a logo antes do clique: 4.25 dá
+// 4,85s absolutos. O Preloader.jsx tira o instante do clique daqui.
+export const PRELOADER_OPEN_AT_S = 4.25;
 
 /**
  * Estado da abertura, guardado na window pra qualquer componente consultar
