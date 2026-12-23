@@ -13,8 +13,8 @@ import {
 gsap.registerPlugin(CustomEase, SplitText);
 
 /**
- * Abertura "a construção" (22/12/2026, em teste no localhost, aguardando o
- * Paulo). Ele pediu algo no nível das aberturas dos sites do Dr. Lucas e do
+ * Abertura "a construção" (22/12/2026, aprovada pelo Paulo no localhost e
+ * publicada). Ele pediu algo no nível das aberturas dos sites do Dr. Lucas e do
  * Dr. Guilherme, que montam a logo peça por peça: "a minha animação não
  * chega nem nos pés dessas".
  *
